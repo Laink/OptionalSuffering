@@ -1,0 +1,49 @@
+# mods.toml -- Optional Suffering
+# Standard TOML (v0.5.0). Fields marked #mandatory are required by Forge.
+# Most values below are filled in from gradle.properties at build time.
+modLoader="javafml" #mandatory
+loaderVersion="${loader_version_range}" #mandatory
+license="${mod_license}"
+# issueTrackerURL="https://example.invalid/issues" #optional -- set before publishing
+
+[[mods]] #mandatory
+modId="${mod_id}" #mandatory
+version="${mod_version}" #mandatory
+displayName="${mod_name}" #mandatory
+authors="${mod_authors}"
+description='''${mod_description}'''
+
+# Forge.
+[[dependencies.${mod_id}]]
+    modId="forge" #mandatory
+    mandatory=true
+    versionRange="${forge_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# Minecraft.
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# PureSuffering. Optional on purpose: if it is absent the mod still loads and simply
+# does nothing (every PureSuffering access is reflective and degrades gracefully).
+# Ordered AFTER so PureSuffering is loaded first when it is installed.
+[[dependencies.${mod_id}]]
+    modId="puresuffering"
+    mandatory=false
+    versionRange="[1.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Cloth Config (optional): powers the in-game config screen when installed; a built-in
+# fallback screen is used otherwise.
+[[dependencies.${mod_id}]]
+    modId="cloth_config"
+    mandatory=false
+    versionRange="[11,)"
+    ordering="AFTER"
+    side="CLIENT"

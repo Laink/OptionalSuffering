@@ -1,0 +1,11 @@
+{
+    "optionalsuffering.hud.counter": "Enemies slain: %s / %s",
+    "optionalsuffering.message.invasionEnded": "[Optional Suffering] Invasion has ended, you fought bravely.",
+
+    "optionalsuffering.config.title": "Optional Suffering",
+    "optionalsuffering.config.category.gameplay": "Gameplay",
+    "optionalsuffering.config.killsToSkip": "Kills to skip",
+    "optionalsuffering.config.perPlayer": "Per-player goal",
+    "optionalsuffering.config.clearInvasionMobs": "Clear mobs on skip",
+    "optionalsuffering.config.showHud": "Show HUD counter"
+}
