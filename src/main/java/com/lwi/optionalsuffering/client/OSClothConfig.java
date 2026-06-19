@@ -21,15 +21,25 @@ public final class OSClothConfig {
         ConfigEntryBuilder e = builder.entryBuilder();
         ConfigCategory category = builder.getOrCreateCategory(label("category.gameplay"));
 
-        category.addEntry(e.startIntField(label("killsToSkip"), OSConfig.KILLS_TO_SKIP.get())
+        category.addEntry(e.startIntField(label("firstInvasionKills"), OSConfig.FIRST_INVASION_KILLS.get())
+                .setDefaultValue(20).setMin(1).setMax(100000)
+                .setSaveConsumer(OSConfig.FIRST_INVASION_KILLS::set).build());
+        category.addEntry(e.startIntField(label("laterInvasionKills"), OSConfig.LATER_INVASION_KILLS.get())
                 .setDefaultValue(30).setMin(1).setMax(100000)
-                .setSaveConsumer(OSConfig.KILLS_TO_SKIP::set).build());
+                .setSaveConsumer(OSConfig.LATER_INVASION_KILLS::set).build());
         category.addEntry(e.startBooleanToggle(label("perPlayer"), OSConfig.PER_PLAYER.get())
                 .setDefaultValue(true).setSaveConsumer(OSConfig.PER_PLAYER::set).build());
         category.addEntry(e.startBooleanToggle(label("clearInvasionMobs"), OSConfig.CLEAR_INVASION_MOBS.get())
                 .setDefaultValue(true).setSaveConsumer(OSConfig.CLEAR_INVASION_MOBS::set).build());
         category.addEntry(e.startBooleanToggle(label("showBossBar"), OSConfig.SHOW_BOSS_BAR.get())
                 .setDefaultValue(true).setSaveConsumer(OSConfig.SHOW_BOSS_BAR::set).build());
+        category.addEntry(e.startBooleanToggle(label("noEndInvasionBeforeDragon"), OSConfig.NO_END_INVASION_BEFORE_DRAGON.get())
+                .setDefaultValue(true).setSaveConsumer(OSConfig.NO_END_INVASION_BEFORE_DRAGON::set).build());
+        category.addEntry(e.startBooleanToggle(label("invasionLuckMalusEnabled"), OSConfig.INVASION_LUCK_MALUS_ENABLED.get())
+                .setDefaultValue(true).setSaveConsumer(OSConfig.INVASION_LUCK_MALUS_ENABLED::set).build());
+        category.addEntry(e.startIntField(label("luckMalusFloor"), OSConfig.LUCK_MALUS_FLOOR.get())
+                .setDefaultValue(-5).setMin(-100).setMax(0)
+                .setSaveConsumer(OSConfig.LUCK_MALUS_FLOOR::set).build());
 
         return builder.build();
     }

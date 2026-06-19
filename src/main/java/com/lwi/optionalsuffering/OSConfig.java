@@ -13,21 +13,26 @@ public final class OSConfig {
     /** Gameplay + display values (COMMON: one global file, loaded at game start, applies to every world). */
     public static final ForgeConfigSpec COMMON_SPEC;
 
-    /** Number of enemy kills required to end an invasion early. */
-    public static final ForgeConfigSpec.IntValue KILLS_TO_SKIP;
     /** True: every online player must reach the goal individually. False: kills are pooled server-wide. */
     public static final ForgeConfigSpec.BooleanValue PER_PLAYER;
     /** True: also remove the invasion's hostile mobs when the invasion is skipped. */
     public static final ForgeConfigSpec.BooleanValue CLEAR_INVASION_MOBS;
     /** Show the live "enemies slain / goal" progress as a boss bar during invasions. */
     public static final ForgeConfigSpec.BooleanValue SHOW_BOSS_BAR;
+    /** Block invasions in the End until the Ender Dragon has been beaten in this world. */
+    public static final ForgeConfigSpec.BooleanValue NO_END_INVASION_BEFORE_DRAGON;
+    /** Kills required to skip the WORLD'S FIRST invasion. */
+    public static final ForgeConfigSpec.IntValue FIRST_INVASION_KILLS;
+    /** Kills required to skip every invasion after the first. */
+    public static final ForgeConfigSpec.IntValue LATER_INVASION_KILLS;
+    /** Enable the per-player luck malus from failed invasions (needs Lucky Tweaks + Lucky Stats). */
+    public static final ForgeConfigSpec.BooleanValue INVASION_LUCK_MALUS_ENABLED;
+    /** Lowest the luck modifier can reach from failed invasions (a negative floor). */
+    public static final ForgeConfigSpec.IntValue LUCK_MALUS_FLOOR;
 
     static {
         final ForgeConfigSpec.Builder common = new ForgeConfigSpec.Builder();
         common.push("gameplay");
-        KILLS_TO_SKIP = common
-                .comment("Number of enemies a player must kill during an invasion to end it early.")
-                .defineInRange("killsToSkip", 30, 1, 100000);
         PER_PLAYER = common
                 .comment(
                         "How the kill goal is counted:",
@@ -40,6 +45,24 @@ public final class OSConfig {
         SHOW_BOSS_BAR = common
                 .comment("Show the live \"enemies slain / goal\" progress as a boss bar during an invasion.")
                 .define("showBossBar", true);
+        NO_END_INVASION_BEFORE_DRAGON = common
+                .comment("If true, invasions are blocked in the End until the Ender Dragon has been beaten in this world.")
+                .define("noEndInvasionBeforeDragon", true);
+        FIRST_INVASION_KILLS = common
+                .comment("Kills required to skip the WORLD'S FIRST invasion.")
+                .defineInRange("firstInvasionKills", 20, 1, 100000);
+        LATER_INVASION_KILLS = common
+                .comment("Kills required to skip every invasion after the first.")
+                .defineInRange("laterInvasionKills", 30, 1, 100000);
+        INVASION_LUCK_MALUS_ENABLED = common
+                .comment(
+                        "If true, failing an invasion (it ends at dawn before you reach the goal) lowers your",
+                        "luck modifier by 1; passing an invasion raises it by 1 toward 0. The modifier is applied",
+                        "as negative luck to your lucky-block drops. Requires Lucky Tweaks + Lucky Stats installed.")
+                .define("invasionLuckMalusEnabled", true);
+        LUCK_MALUS_FLOOR = common
+                .comment("Lowest the luck modifier can reach from failed invasions (a negative floor).")
+                .defineInRange("luckMalusFloor", -5, -100, 0);
         common.pop();
         COMMON_SPEC = common.build();
     }

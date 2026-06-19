@@ -4,8 +4,12 @@
 
     "optionalsuffering.config.title": "Optional Suffering",
     "optionalsuffering.config.category.gameplay": "Gameplay",
-    "optionalsuffering.config.killsToSkip": "Kills to skip",
+    "optionalsuffering.config.firstInvasionKills": "First invasion: kills to skip",
+    "optionalsuffering.config.laterInvasionKills": "Later invasions: kills to skip",
     "optionalsuffering.config.perPlayer": "Per-player goal",
     "optionalsuffering.config.clearInvasionMobs": "Clear mobs on skip",
-    "optionalsuffering.config.showBossBar": "Show progress boss bar"
+    "optionalsuffering.config.showBossBar": "Show progress boss bar",
+    "optionalsuffering.config.noEndInvasionBeforeDragon": "No End invasions before dragon",
+    "optionalsuffering.config.invasionLuckMalusEnabled": "Invasion luck malus",
+    "optionalsuffering.config.luckMalusFloor": "Luck malus floor"
 }

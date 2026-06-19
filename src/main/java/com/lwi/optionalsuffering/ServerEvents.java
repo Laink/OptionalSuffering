@@ -4,6 +4,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.end.EndDragonFight;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -14,14 +16,11 @@ import net.minecraftforge.fml.common.Mod;
  * Server-side glue (Forge event bus):
  * <ul>
  *   <li>{@link #onLevelTick} polls PureSuffering a few times per second to detect when an invasion
- *       starts or ends, keeps every player's boss bar in sync, and re-checks the skip goal.</li>
- *   <li>{@link #onLivingDeath} tallies qualifying kills and, when the goal is met, skips the
- *       invasion (clears it and optionally removes its enemies).</li>
- *   <li>{@link #onChangedDimension}/{@link #onLoggedOut} drop a player's bar when they leave the
- *       invasion level or disconnect.</li>
+ *       starts (blocking End invasions before the dragon, picking the escalating kill goal) or ends,
+ *       keeps boss bars in sync, re-checks the skip goal, and applies the invasion luck modifier.</li>
+ *   <li>{@link #onLivingDeath} tallies qualifying kills and skips the invasion when the goal is met.</li>
+ *   <li>{@link #onChangedDimension}/{@link #onLoggedOut} drop a player's bar when they leave/disconnect.</li>
  * </ul>
- * The live counter is a real boss bar (see {@link InvasionBossBars}); vanilla syncs it, so Jade and any
- * other boss-bar-aware mod react to it automatically.
  */
 @Mod.EventBusSubscriber(modid = OptionalSuffering.MODID)
 public final class ServerEvents {
@@ -40,28 +39,42 @@ public final class ServerEvents {
 
         final boolean psActive = PureSufferingProbe.isInvasionActive(level);
         final InvasionState state = InvasionState.get(level);
-        final int target = OSConfig.KILLS_TO_SKIP.get();
 
         if (psActive && !state.isActive()) {
-            // Invasion just started: arm the counter and show the bar (no chat message).
-            state.begin(level);
-            syncBars(level, state, target);
+            // No invasion in the End until the Ender Dragon has been beaten in this world.
+            if (OSConfig.NO_END_INVASION_BEFORE_DRAGON.get()
+                    && level.dimension() == Level.END && !dragonBeaten(level)) {
+                PureSufferingProbe.endInvasion(level, false);
+                return;
+            }
+            // No players in this dimension -> a phantom invasion (PureSuffering schedules invasions in
+            // empty dimensions too, e.g. the Nether at world start). Don't track it and don't let it
+            // consume the world's "first invasion" slot -- otherwise the real invasion the player faces
+            // is counted as the second (the bug behind "the first invasion shows the later goal").
+            if (level.players().isEmpty()) {
+                return;
+            }
+            // Escalating, world-global goal: the world's FIRST invasion (with players) is easier. Only
+            // WHETHER this was the first is fixed at begin; the kill count is re-read live from config.
+            final InvasionState worldCount = InvasionState.get(level.getServer().overworld());
+            final boolean wasFirst = worldCount.invasionsBegun() == 0;
+            worldCount.bumpInvasions();
+            state.begin(level, wasFirst);
+            syncBars(level, state);
         } else if (!psActive && state.isActive()) {
-            // Invasion ended on its own (dawn / external clear): drop the bars.
-            // Note: isInvasionActive() reports active while EITHER day/night slot is running, so a
-            // mere slot flip at dawn/dusk does not reach this branch and never wipes kills.
+            // Invasion ended on its own (dawn / external clear): a FAIL -- apply the luck malus to
+            // participants who didn't reach the goal BEFORE the kill data is wiped, then drop the bars.
+            applyInvasionMalus(level, state, false);
             state.end();
             for (ServerPlayer p : level.players()) {
                 InvasionBossBars.hide(p);
             }
         } else if (state.isActive()) {
-            // Ongoing: re-check the goal here too (a kill is no longer the only trigger -- a player
-            // leaving or disconnecting can be what tips an at-goal group over), then keep each
-            // player's bar fresh.
-            if (trySkip(level, state, target)) {
+            // Ongoing: re-check the goal (a player leaving can tip an at-goal group over), then refresh bars.
+            if (trySkip(level, state)) {
                 return;
             }
-            syncBars(level, state, target);
+            syncBars(level, state);
         }
     }
 
@@ -85,9 +98,8 @@ public final class ServerEvents {
         }
 
         state.addKill(killer.getUUID());
-        final int target = OSConfig.KILLS_TO_SKIP.get();
-        if (!trySkip(level, state, target)) {
-            syncBars(level, state, target); // reflect the new count immediately
+        if (!trySkip(level, state)) {
+            syncBars(level, state); // reflect the new count immediately
         }
     }
 
@@ -98,7 +110,6 @@ public final class ServerEvents {
     @SubscribeEvent
     public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            // The next poll in the destination level (if an invasion is active there) re-shows it.
             InvasionBossBars.hide(player);
         }
     }
@@ -111,10 +122,18 @@ public final class ServerEvents {
         }
     }
 
+    /** This invasion's kill goal, re-read LIVE from config (editing first/later updates the running
+     *  invasion's bar); only WHETHER it was the world's first invasion is fixed when it began. */
+    private static int goalFor(InvasionState state) {
+        return state.firstInvasion()
+                ? OSConfig.FIRST_INVASION_KILLS.get() : OSConfig.LATER_INVASION_KILLS.get();
+    }
+
     /** Show/refresh each in-level player's bar (or hide them all when the boss bar is disabled). */
-    private static void syncBars(ServerLevel level, InvasionState state, int target) {
+    private static void syncBars(ServerLevel level, InvasionState state) {
         final boolean show = OSConfig.SHOW_BOSS_BAR.get();
         final boolean perPlayer = OSConfig.PER_PLAYER.get();
+        final int target = goalFor(state);
         final int pooled = state.totalKills();
         for (ServerPlayer p : level.players()) {
             if (show) {
@@ -126,13 +145,15 @@ public final class ServerEvents {
     }
 
     /**
-     * If the goal is reached, skip the invasion (clear it, optionally remove its mobs), drop the bars
-     * and announce it. Returns whether the invasion was skipped.
+     * If the goal is reached, the invasion is PASSED: reward participants, skip it (clear it, optionally
+     * remove its mobs), drop the bars and announce it. Returns whether the invasion was skipped.
      */
-    private static boolean trySkip(ServerLevel level, InvasionState state, int target) {
-        if (!state.goalReached(level, target, OSConfig.PER_PLAYER.get())) {
+    private static boolean trySkip(ServerLevel level, InvasionState state) {
+        if (!state.goalReached(level, goalFor(state), OSConfig.PER_PLAYER.get())) {
             return false;
         }
+        // Passed -> reward participants (luck modifier toward 0) BEFORE the kill data is wiped.
+        applyInvasionMalus(level, state, true);
         PureSufferingProbe.endInvasion(level, OSConfig.CLEAR_INVASION_MOBS.get());
         state.end();
         final Component endMessage = Component.translatable("optionalsuffering.message.invasionEnded")
@@ -142,6 +163,34 @@ public final class ServerEvents {
             p.sendSystemMessage(endMessage);
         }
         return true;
+    }
+
+    /**
+     * Apply the per-player invasion luck modifier at an invasion's end. Each participant who reached the
+     * goal recovers +1 (toward 0); each who didn't takes -1 (down to the configured floor). In pooled
+     * mode the whole group is judged by {@code invasionPassed}. Offline participants are skipped. No-op
+     * unless the feature is enabled and the Lucky stack is installed.
+     */
+    private static void applyInvasionMalus(ServerLevel level, InvasionState state, boolean invasionPassed) {
+        if (!OSConfig.INVASION_LUCK_MALUS_ENABLED.get() || !LuckCompat.present()) {
+            return;
+        }
+        final boolean perPlayer = OSConfig.PER_PLAYER.get();
+        final int goal = goalFor(state);
+        final int floor = OSConfig.LUCK_MALUS_FLOOR.get();
+        for (ServerPlayer p : level.players()) {
+            if (!state.isParticipant(p.getUUID())) {
+                continue;
+            }
+            boolean passed = perPlayer ? (state.killsOf(p.getUUID()) >= goal) : invasionPassed;
+            LuckBridge.adjustModifier(p, passed ? 1 : -1, floor);
+        }
+    }
+
+    /** Whether the Ender Dragon has ever been beaten in this world (checked on the End level). */
+    private static boolean dragonBeaten(ServerLevel end) {
+        EndDragonFight fight = end.getDragonFight();
+        return fight != null && fight.hasPreviouslyKilledDragon();
     }
 
     /** The player credited with this kill (direct melee attacker, or projectile owner), or {@code null}. */

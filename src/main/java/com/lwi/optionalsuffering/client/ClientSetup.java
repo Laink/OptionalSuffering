@@ -1,5 +1,6 @@
 package com.lwi.optionalsuffering.client;
 
+import com.lwi.optionalsuffering.LuckCompat;
 import com.lwi.optionalsuffering.OptionalSuffering;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ConfigScreenHandler;
@@ -27,6 +28,12 @@ public final class ClientSetup {
                 factory = new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new OSConfigScreen(parent));
             }
             ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class, () -> factory);
+
+            // Register the "Luck modifier" stat with Lucky Stats only when the Lucky stack is present
+            // (LuckStatDisplay is referenced -- thus class-loaded -- solely inside this guard).
+            if (LuckCompat.present()) {
+                LuckStatDisplay.register();
+            }
         });
     }
 

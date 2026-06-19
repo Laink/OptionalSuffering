@@ -72,6 +72,12 @@ dependencies {
     // dependency: the screen is only used when Cloth Config is installed (see ClientSetup).
     // PureSuffering itself is still accessed purely by reflection (no compile dependency).
     compileOnly fg.deobf("me.shedaniel.cloth:cloth-config-forge:${cloth_version}")
+
+    // Sibling LWI mod APIs (OPTIONAL): the invasion luck-malus reads/writes them only when present
+    // (every call is guarded by a ModList check). Plain compileOnly files() -- our API class/method
+    // names are not obfuscated (only the vanilla calls inside are SRG), so we compile directly. NOT bundled.
+    compileOnly files("libs/luckytweaks-${luckytweaks_version}.jar")
+    compileOnly files("libs/luckystats-${luckystats_version}.jar")
 }
 
 // Expand the mod metadata into mods.toml and pack.mcmeta at build time.

@@ -29,6 +29,10 @@ public final class InvasionState extends SavedData {
      * goal, so an AFK player still counts but someone who connects mid-invasion does not block it.
      */
     private final Set<UUID> participants = new HashSet<>();
+    /** Whether this was the world's FIRST invasion (fixed at begin; the kill count is read live from config). */
+    private boolean firstInvasion;
+    /** Lifetime count of invasions begun in this world (authoritative on the OVERWORLD instance). */
+    private int invasionsBegun;
 
     public static InvasionState get(ServerLevel level) {
         // 1.20.1 signature: computeIfAbsent(loader, factory, name).
@@ -44,11 +48,12 @@ public final class InvasionState extends SavedData {
      * now as the participant set. No-op (does not wipe kills) if an invasion is already active, so a
      * day/night slot flip that re-reports "active" never clears accumulated progress.
      */
-    public void begin(ServerLevel level) {
+    public void begin(ServerLevel level, boolean wasFirst) {
         if (active) {
             return;
         }
         active = true;
+        firstInvasion = wasFirst;
         kills.clear();
         participants.clear();
         for (ServerPlayer p : level.players()) {
@@ -63,6 +68,33 @@ public final class InvasionState extends SavedData {
         kills.clear();
         participants.clear();
         setDirty();
+    }
+
+    /** Whether this was the world's first invasion (set when it began). */
+    public boolean firstInvasion() {
+        return firstInvasion;
+    }
+
+    /** Lifetime invasions begun in this world (read/incremented on the overworld instance). */
+    public int invasionsBegun() {
+        return invasionsBegun;
+    }
+
+    /** Increment the lifetime invasion count (call on the overworld instance, once per new invasion). */
+    public void bumpInvasions() {
+        invasionsBegun++;
+        setDirty();
+    }
+
+    /** Reset the lifetime invasion count so the next invasion counts as the world's first (admin/testing). */
+    public void resetInvasionCount() {
+        invasionsBegun = 0;
+        setDirty();
+    }
+
+    /** Whether the given player was present when this invasion began. */
+    public boolean isParticipant(UUID player) {
+        return participants.contains(player);
     }
 
     /** Record one qualifying kill for a player; returns their new total. */
@@ -118,6 +150,8 @@ public final class InvasionState extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag) {
         tag.putBoolean("active", active);
+        tag.putBoolean("firstInvasion", firstInvasion);
+        tag.putInt("invasionsBegun", invasionsBegun);
         ListTag list = new ListTag();
         for (Map.Entry<UUID, Integer> e : kills.entrySet()) {
             CompoundTag entry = new CompoundTag();
@@ -139,6 +173,8 @@ public final class InvasionState extends SavedData {
     public static InvasionState load(CompoundTag tag) {
         InvasionState data = new InvasionState();
         data.active = tag.getBoolean("active");
+        data.firstInvasion = tag.getBoolean("firstInvasion");
+        data.invasionsBegun = tag.getInt("invasionsBegun");
         ListTag list = tag.getList("kills", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);

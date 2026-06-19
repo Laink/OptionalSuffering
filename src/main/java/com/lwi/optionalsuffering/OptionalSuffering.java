@@ -34,5 +34,13 @@ public final class OptionalSuffering {
 
     private void commonSetup(final FMLCommonSetupEvent event) {
         LOGGER.info("Optional Suffering loaded.");
+        // Wire the invasion luck-malus into the Lucky stack only when it is present. LuckBridge is
+        // referenced -- and thus class-loaded -- solely inside this guard, so the mod still loads
+        // without Lucky Tweaks / Lucky Stats installed.
+        event.enqueueWork(() -> {
+            if (LuckCompat.present()) {
+                LuckBridge.registerBreakHook();
+            }
+        });
     }
 }
