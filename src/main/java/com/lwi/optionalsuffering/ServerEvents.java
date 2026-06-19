@@ -4,6 +4,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.end.EndDragonFight;
 import net.minecraftforge.event.TickEvent;
@@ -161,6 +163,8 @@ public final class ServerEvents {
         for (ServerPlayer p : level.players()) {
             InvasionBossBars.hide(p);
             p.sendSystemMessage(endMessage);
+            level.playSound(null, p.getX(), p.getY(), p.getZ(),
+                    SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.0F);
         }
         return true;
     }
