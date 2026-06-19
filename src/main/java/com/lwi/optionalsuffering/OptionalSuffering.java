@@ -29,6 +29,7 @@ public final class OptionalSuffering {
         // world); the logic only reads them server-side, so a dedicated server stays in control. There
         // is no client config -- the live counter is a server-driven boss bar. See OSConfig.
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, OSConfig.COMMON_SPEC);
+        OSSounds.SOUNDS.register(FMLJavaModLoadingContext.get().getModEventBus());
         FMLJavaModLoadingContext.get().getModEventBus().addListener(this::commonSetup);
     }
 
