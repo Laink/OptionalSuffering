@@ -7,5 +7,5 @@
     "optionalsuffering.config.killsToSkip": "Kills to skip",
     "optionalsuffering.config.perPlayer": "Per-player goal",
     "optionalsuffering.config.clearInvasionMobs": "Clear mobs on skip",
-    "optionalsuffering.config.showHud": "Show HUD counter"
+    "optionalsuffering.config.showBossBar": "Show progress boss bar"
 }

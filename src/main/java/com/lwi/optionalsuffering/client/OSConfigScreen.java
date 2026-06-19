@@ -11,14 +11,14 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Built-in fallback config screen (used when Cloth Config is not installed; see {@link ClientSetup}).
- * Edits the same values as the COMMON (gameplay) and CLIENT (HUD) config files.
+ * Edits the same COMMON config values as {@link OSClothConfig}.
  */
 public final class OSConfigScreen extends Screen {
     private final Screen parent;
 
     private boolean perPlayer;
     private boolean clearInvasionMobs;
-    private boolean showHud;
+    private boolean showBossBar;
     private EditBox killsBox;
 
     public OSConfigScreen(Screen parent) {
@@ -30,7 +30,7 @@ public final class OSConfigScreen extends Screen {
     protected void init() {
         perPlayer = OSConfig.PER_PLAYER.get();
         clearInvasionMobs = OSConfig.CLEAR_INVASION_MOBS.get();
-        showHud = OSConfig.SHOW_HUD.get();
+        showBossBar = OSConfig.SHOW_BOSS_BAR.get();
 
         final int w = 220;
         final int x = this.width / 2 - w / 2;
@@ -45,8 +45,8 @@ public final class OSConfigScreen extends Screen {
                 Component.translatable("optionalsuffering.config.perPlayer"), (b, v) -> perPlayer = v));
         addRenderableWidget(CycleButton.onOffBuilder(clearInvasionMobs).create(x, 88, w, h,
                 Component.translatable("optionalsuffering.config.clearInvasionMobs"), (b, v) -> clearInvasionMobs = v));
-        addRenderableWidget(CycleButton.onOffBuilder(showHud).create(x, 112, w, h,
-                Component.translatable("optionalsuffering.config.showHud"), (b, v) -> showHud = v));
+        addRenderableWidget(CycleButton.onOffBuilder(showBossBar).create(x, 112, w, h,
+                Component.translatable("optionalsuffering.config.showBossBar"), (b, v) -> showBossBar = v));
 
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onDone())
                 .bounds(this.width / 2 - 100, 144, 200, h).build());
@@ -62,10 +62,8 @@ public final class OSConfigScreen extends Screen {
         OSConfig.KILLS_TO_SKIP.set(Math.max(1, Math.min(100000, kills)));
         OSConfig.PER_PLAYER.set(perPlayer);
         OSConfig.CLEAR_INVASION_MOBS.set(clearInvasionMobs);
-        OSConfig.SHOW_HUD.set(showHud);
-        // Gameplay values live in the COMMON spec, the HUD toggle in the CLIENT spec; save both.
+        OSConfig.SHOW_BOSS_BAR.set(showBossBar);
         OSConfig.COMMON_SPEC.save();
-        OSConfig.CLIENT_SPEC.save();
         onClose();
     }
 

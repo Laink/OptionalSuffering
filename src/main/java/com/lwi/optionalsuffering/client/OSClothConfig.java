@@ -10,18 +10,14 @@ import net.minecraft.network.chat.Component;
 /**
  * Builds the in-game config screen with Cloth Config (used when Cloth Config is installed; see
  * {@link ClientSetup}). Only loaded when Cloth Config is present, so the mod has no hard dependency.
+ * Everything is a COMMON config, so it is editable from the title screen or in a world.
  */
 public final class OSClothConfig {
     public static Screen build(Screen parent) {
-        // Gameplay values are a COMMON config (loaded at game start) and the HUD toggle is CLIENT, so both
-        // are always editable here, from the title screen or in a world. Save both specs on close.
         ConfigBuilder builder = ConfigBuilder.create()
                 .setParentScreen(parent)
                 .setTitle(Component.translatable("optionalsuffering.config.title"))
-                .setSavingRunnable(() -> {
-                    OSConfig.COMMON_SPEC.save();
-                    OSConfig.CLIENT_SPEC.save();
-                });
+                .setSavingRunnable(OSConfig.COMMON_SPEC::save);
         ConfigEntryBuilder e = builder.entryBuilder();
         ConfigCategory category = builder.getOrCreateCategory(label("category.gameplay"));
 
@@ -32,8 +28,8 @@ public final class OSClothConfig {
                 .setDefaultValue(true).setSaveConsumer(OSConfig.PER_PLAYER::set).build());
         category.addEntry(e.startBooleanToggle(label("clearInvasionMobs"), OSConfig.CLEAR_INVASION_MOBS.get())
                 .setDefaultValue(true).setSaveConsumer(OSConfig.CLEAR_INVASION_MOBS::set).build());
-        category.addEntry(e.startBooleanToggle(label("showHud"), OSConfig.SHOW_HUD.get())
-                .setDefaultValue(true).setSaveConsumer(OSConfig.SHOW_HUD::set).build());
+        category.addEntry(e.startBooleanToggle(label("showBossBar"), OSConfig.SHOW_BOSS_BAR.get())
+                .setDefaultValue(true).setSaveConsumer(OSConfig.SHOW_BOSS_BAR::set).build());
 
         return builder.build();
     }

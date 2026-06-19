@@ -77,6 +77,15 @@ public final class InvasionState extends SavedData {
         return kills.getOrDefault(player, 0);
     }
 
+    /** Sum of every player's qualifying kills (the pooled-mode progress shown on the boss bar). */
+    public int totalKills() {
+        int total = 0;
+        for (int v : kills.values()) {
+            total += v;
+        }
+        return total;
+    }
+
     /**
      * Whether the configured goal is satisfied.
      *
@@ -103,11 +112,7 @@ public final class InvasionState extends SavedData {
             return anyOnline;
         }
         // Pooled: the sum of all players' kills must reach the goal.
-        int total = 0;
-        for (int v : kills.values()) {
-            total += v;
-        }
-        return total >= goal;
+        return totalKills() >= goal;
     }
 
     @Override

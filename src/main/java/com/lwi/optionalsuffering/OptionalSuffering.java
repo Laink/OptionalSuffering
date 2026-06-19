@@ -12,8 +12,8 @@ import org.slf4j.Logger;
  * Optional Suffering — a small companion mod for PureSuffering.
  *
  * <p>While a PureSuffering invasion is active, players can end it early by killing a configurable
- * number of enemies (default 40) instead of hiding until dawn. A live on-screen counter encourages
- * them to fight; when the goal is reached the invasion is cleared and (optionally) its mobs removed.
+ * number of enemies (default 30) instead of hiding until dawn. A live boss bar encourages them to
+ * fight; when the goal is reached the invasion is cleared and (optionally) its mobs removed.
  *
  * <p>Everything PureSuffering-related goes through {@link PureSufferingProbe} by reflection, so the
  * mod compiles against vanilla/Forge only and simply stays idle when PureSuffering is not installed.
@@ -26,15 +26,13 @@ public final class OptionalSuffering {
 
     public OptionalSuffering() {
         // Gameplay rules are a COMMON config (one global file, editable any time and applied to every
-        // world); the logic only reads them server-side, so a dedicated server stays in control. The HUD
-        // toggle is purely CLIENT. See OSConfig.
+        // world); the logic only reads them server-side, so a dedicated server stays in control. There
+        // is no client config -- the live counter is a server-driven boss bar. See OSConfig.
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, OSConfig.COMMON_SPEC);
-        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, OSConfig.CLIENT_SPEC);
         FMLJavaModLoadingContext.get().getModEventBus().addListener(this::commonSetup);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
-        event.enqueueWork(Network::register);
         LOGGER.info("Optional Suffering loaded.");
     }
 }
