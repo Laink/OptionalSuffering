@@ -163,7 +163,7 @@ public final class ServerEvents {
             InvasionBossBars.hide(p);
             p.sendSystemMessage(endMessage);
             level.playSound(null, p.getX(), p.getY(), p.getZ(),
-                    OSSounds.INVASION_VICTORY.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
+                    OSSounds.INVASION_VICTORY.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         }
         return true;
     }
