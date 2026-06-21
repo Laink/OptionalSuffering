@@ -169,8 +169,8 @@ public final class ServerEvents {
     }
 
     /**
-     * Apply the per-player invasion luck modifier at an invasion's end. Each participant who reached the
-     * goal recovers +1 (toward 0); each who didn't takes -1 (down to the configured floor). In pooled
+     * Apply the per-player invasion chance malus at an invasion's end. Each participant who reached the
+     * goal recovers +10% (toward 0); each who didn't takes -10% (down to the configured floor). In pooled
      * mode the whole group is judged by {@code invasionPassed}. Offline participants are skipped. No-op
      * unless the feature is enabled and the Lucky stack is installed.
      */
@@ -186,7 +186,7 @@ public final class ServerEvents {
                 continue;
             }
             boolean passed = perPlayer ? (state.killsOf(p.getUUID()) >= goal) : invasionPassed;
-            LuckBridge.adjustModifier(p, passed ? 1 : -1, floor);
+            LuckBridge.adjustModifier(p, passed ? 10 : -10, floor);
         }
     }
 

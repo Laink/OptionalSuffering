@@ -57,12 +57,12 @@ public final class OSConfig {
         INVASION_LUCK_MALUS_ENABLED = common
                 .comment(
                         "If true, failing an invasion (it ends at dawn before you reach the goal) lowers your",
-                        "luck modifier by 1; passing an invasion raises it by 1 toward 0. The modifier is applied",
-                        "as negative luck to your lucky-block drops. Requires Lucky Tweaks + Lucky Stats installed.")
+                        "chance by 10%; passing one raises it back by 10% toward 0. Applied as a negative chance",
+                        "contribution to your lucky-block drops. Requires Lucky Tweaks + Lucky Stats installed.")
                 .define("invasionLuckMalusEnabled", true);
         LUCK_MALUS_FLOOR = common
-                .comment("Lowest the luck modifier can reach from failed invasions (a negative floor).")
-                .defineInRange("luckMalusFloor", -5, -100, 0);
+                .comment("Lowest the chance malus can reach from failed invasions (a negative floor, in %).")
+                .defineInRange("luckMalusFloor", -30, -100, 0);
         common.pop();
         COMMON_SPEC = common.build();
     }

@@ -36,7 +36,7 @@ public final class LuckBridge {
         }
         int malus = LuckyStatsApi.getStats(player).getCompound(LuckCompat.SUB_KEY).getInt(LuckCompat.SRC_INVASION);
         if (malus < 0) {
-            LuckyTweaksApi.addLuck(malus); // negative -> worse drops, for this break only
+            LuckyTweaksApi.addChance(malus); // negative percentile points -> worse odds, this break only
         }
     }
 
