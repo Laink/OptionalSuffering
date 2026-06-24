@@ -38,7 +38,7 @@ public final class OSClothConfig {
         category.addEntry(e.startBooleanToggle(label("invasionLuckMalusEnabled"), OSConfig.INVASION_LUCK_MALUS_ENABLED.get())
                 .setDefaultValue(true).setSaveConsumer(OSConfig.INVASION_LUCK_MALUS_ENABLED::set).build());
         category.addEntry(e.startIntField(label("luckMalusFloor"), OSConfig.LUCK_MALUS_FLOOR.get())
-                .setDefaultValue(-5).setMin(-100).setMax(0)
+                .setDefaultValue(-30).setMin(-100).setMax(0)
                 .setSaveConsumer(OSConfig.LUCK_MALUS_FLOOR::set).build());
 
         return builder.build();

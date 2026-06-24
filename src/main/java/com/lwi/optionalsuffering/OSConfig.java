@@ -30,6 +30,10 @@ public final class OSConfig {
     /** Lowest the luck modifier can reach from failed invasions (a negative floor). */
     public static final ForgeConfigSpec.IntValue LUCK_MALUS_FLOOR;
 
+    /** Keep the world day-time monotonic so forced time changes can't rewind it (protects the day
+     *  counter and PureSuffering's invasion rhythm). See {@link TimeGuard}. */
+    public static final ForgeConfigSpec.BooleanValue KEEP_TIME_MONOTONIC;
+
     static {
         final ForgeConfigSpec.Builder common = new ForgeConfigSpec.Builder();
         common.push("gameplay");
@@ -63,6 +67,15 @@ public final class OSConfig {
         LUCK_MALUS_FLOOR = common
                 .comment("Lowest the chance malus can reach from failed invasions (a negative floor, in %).")
                 .defineInRange("luckMalusFloor", -30, -100, 0);
+        KEEP_TIME_MONOTONIC = common
+                .comment(
+                        "Keep PureSuffering invasions on a steady rhythm when something forces the time of day",
+                        "(a lucky block that 'sets night', the Poseidon boss, etc.). When ON, the world time can",
+                        "never jump BACKWARDS: a forced change becomes a jump FORWARD to the next occurrence of",
+                        "that time of day, so the day counter is never reset and invasions keep their natural",
+                        "cadence and difficulty. A forced night that happens to land on an invasion night still",
+                        "triggers it (by design -- bad luck). Does nothing without PureSuffering. Default ON.")
+                .define("keepTimeMonotonic", true);
         common.pop();
         COMMON_SPEC = common.build();
     }

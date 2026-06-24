@@ -97,6 +97,11 @@ public final class PureSufferingProbe {
         AVAILABLE = ok;
     }
 
+    /** Whether PureSuffering was detected at load (its core classes resolved). */
+    public static boolean isAvailable() {
+        return AVAILABLE;
+    }
+
     /** The {@code InvasionManager} for this level, or {@code null} (also null if PS absent). */
     private static Object manager(ServerLevel level) {
         if (!AVAILABLE) {
