@@ -21,6 +21,8 @@ public final class OSConfig {
     public static final ForgeConfigSpec.BooleanValue SHOW_BOSS_BAR;
     /** Block invasions in the End until the Ender Dragon has been beaten in this world. */
     public static final ForgeConfigSpec.BooleanValue NO_END_INVASION_BEFORE_DRAGON;
+    /** Seconds of grace after entering/logging into a dimension during which an invasion can't hit you. */
+    public static final ForgeConfigSpec.IntValue DIMENSION_ENTRY_GRACE_SECONDS;
     /** Kills required to skip the WORLD'S FIRST invasion. */
     public static final ForgeConfigSpec.IntValue FIRST_INVASION_KILLS;
     /** Kills required to skip every invasion after the first. */
@@ -52,6 +54,14 @@ public final class OSConfig {
         NO_END_INVASION_BEFORE_DRAGON = common
                 .comment("If true, invasions are blocked in the End until the Ender Dragon has been beaten in this world.")
                 .define("noEndInvasionBeforeDragon", true);
+        DIMENSION_ENTRY_GRACE_SECONDS = common
+                .comment(
+                        "Grace period (in seconds) after a player enters or logs into a dimension during which an",
+                        "invasion cannot start on them: any invasion PureSuffering raises in that dimension while",
+                        "the timer runs is suppressed (its mobs cleared) instead of tracked, so you are not",
+                        "ambushed the instant you portal in. The first invasion PureSuffering raises AFTER the",
+                        "timer expires proceeds normally. Set to 0 to disable.")
+                .defineInRange("dimensionEntryGraceSeconds", 25, 0, 300);
         FIRST_INVASION_KILLS = common
                 .comment("Kills required to skip the WORLD'S FIRST invasion.")
                 .defineInRange("firstInvasionKills", 20, 1, 100000);

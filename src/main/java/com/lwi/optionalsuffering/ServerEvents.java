@@ -2,6 +2,7 @@ package com.lwi.optionalsuffering;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -10,8 +11,12 @@ import net.minecraft.world.level.dimension.end.EndDragonFight;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Server-side glue (Forge event bus):
@@ -28,6 +33,14 @@ public final class ServerEvents {
     /** How often (in ticks) to poll PureSuffering and re-sync bars. 10 ticks = twice per second. */
     private static final int POLL_INTERVAL = 10;
 
+    /** Per-dimension game-time until which a fresh invasion is suppressed (entry grace). Cleared on
+     *  server stop so it can never bleed a future-timestamp into another world. */
+    private static final Map<ResourceKey<Level>, Long> ENTRY_GRACE_UNTIL = new HashMap<>();
+
+    /** Last dimension each player was seen in at a poll. Detects dimension changes by POLLING, so the
+     *  entry grace also arms for teleports that fire no Forge event (the Fuze portal gun). */
+    private static final Map<java.util.UUID, ResourceKey<Level>> LAST_DIM = new HashMap<>();
+
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.level.isClientSide()
@@ -36,6 +49,16 @@ public final class ServerEvents {
         }
         if (level.getGameTime() % POLL_INTERVAL != 0L) {
             return;
+        }
+
+        // Poll-based dimension-change detection: arm the entry grace for ANY arrival path (portals,
+        // portal guns, modded teleports, login). Runs BEFORE the invasion-begin branch below, so an
+        // invasion raised on the arriving player in this very poll is already inside the grace.
+        for (ServerPlayer p : level.players()) {
+            final ResourceKey<Level> prev = LAST_DIM.put(p.getUUID(), level.dimension());
+            if (prev == null || !prev.equals(level.dimension())) {
+                armEntryGrace(level);
+            }
         }
 
         final boolean psActive = PureSufferingProbe.isInvasionActive(level);
@@ -55,12 +78,24 @@ public final class ServerEvents {
             if (level.players().isEmpty()) {
                 return;
             }
+            // Entry grace: a player just arrived/logged into this dimension. Suppress this invasion
+            // (clear its mobs) WITHOUT tracking it -- so no luck malus and the world's "first invasion"
+            // slot is preserved -- so nobody is ambushed the instant they portal in. The next invasion
+            // PureSuffering raises after the grace window is tracked normally.
+            if (withinEntryGrace(level)) {
+                PureSufferingProbe.endInvasion(level, true);
+                OptionalSuffering.LOGGER.info("Invasion suppressed by dimension-entry grace in {}.",
+                        level.dimension().location());
+                return;
+            }
             // Escalating, world-global goal: the world's FIRST invasion (with players) is easier. Only
             // WHETHER this was the first is fixed at begin; the kill count is re-read live from config.
             final InvasionState worldCount = InvasionState.get(level.getServer().overworld());
             final boolean wasFirst = worldCount.invasionsBegun() == 0;
             worldCount.bumpInvasions();
             state.begin(level, wasFirst);
+            OptionalSuffering.LOGGER.info("Invasion tracking began in {} ({} online player(s), first={}).",
+                    level.dimension().location(), level.players().size(), wasFirst);
             syncBars(level, state);
         } else if (!psActive && state.isActive()) {
             // Invasion ended on its own (dawn / external clear): a FAIL -- apply the luck malus to
@@ -112,6 +147,17 @@ public final class ServerEvents {
     public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             InvasionBossBars.hide(player);
+            if (player.level() instanceof ServerLevel level) {
+                armEntryGrace(level);   // just entered a new dimension -> breathing room
+            }
+        }
+    }
+
+    /** Arm the entry grace for a player's dimension on login too (e.g. logging back into the Nether). */
+    @SubscribeEvent
+    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.level() instanceof ServerLevel level) {
+            armEntryGrace(level);
         }
     }
 
@@ -120,7 +166,31 @@ public final class ServerEvents {
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             InvasionBossBars.hide(player);
+            LAST_DIM.remove(player.getUUID());
         }
+    }
+
+    /** Forget all grace timers and dimension snapshots when the server stops, so nothing bleeds into
+     *  the next world loaded in the same JVM (single-player world switch). */
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        ENTRY_GRACE_UNTIL.clear();
+        LAST_DIM.clear();
+    }
+
+    /** Start (or extend) the entry-grace window for this dimension, from now. No-op when disabled. */
+    private static void armEntryGrace(ServerLevel level) {
+        final int seconds = OSConfig.DIMENSION_ENTRY_GRACE_SECONDS.get();
+        if (seconds <= 0) {
+            return;
+        }
+        ENTRY_GRACE_UNTIL.put(level.dimension(), level.getGameTime() + seconds * 20L);
+    }
+
+    /** Whether this dimension is still inside its entry-grace window. */
+    private static boolean withinEntryGrace(ServerLevel level) {
+        final Long until = ENTRY_GRACE_UNTIL.get(level.dimension());
+        return until != null && level.getGameTime() < until;
     }
 
     /** This invasion's kill goal, re-read LIVE from config (editing first/later updates the running

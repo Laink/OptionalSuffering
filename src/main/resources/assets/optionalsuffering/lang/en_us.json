@@ -10,6 +10,7 @@
     "optionalsuffering.config.clearInvasionMobs": "Clear mobs on skip",
     "optionalsuffering.config.showBossBar": "Show progress boss bar",
     "optionalsuffering.config.noEndInvasionBeforeDragon": "No End invasions before dragon",
+    "optionalsuffering.config.dimensionEntryGraceSeconds": "Dimension entry grace (seconds)",
     "optionalsuffering.config.invasionLuckMalusEnabled": "Invasion luck malus",
     "optionalsuffering.config.luckMalusFloor": "Luck malus floor"
 }

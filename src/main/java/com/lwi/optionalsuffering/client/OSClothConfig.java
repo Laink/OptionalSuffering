@@ -35,6 +35,9 @@ public final class OSClothConfig {
                 .setDefaultValue(true).setSaveConsumer(OSConfig.SHOW_BOSS_BAR::set).build());
         category.addEntry(e.startBooleanToggle(label("noEndInvasionBeforeDragon"), OSConfig.NO_END_INVASION_BEFORE_DRAGON.get())
                 .setDefaultValue(true).setSaveConsumer(OSConfig.NO_END_INVASION_BEFORE_DRAGON::set).build());
+        category.addEntry(e.startIntField(label("dimensionEntryGraceSeconds"), OSConfig.DIMENSION_ENTRY_GRACE_SECONDS.get())
+                .setDefaultValue(25).setMin(0).setMax(300)
+                .setSaveConsumer(OSConfig.DIMENSION_ENTRY_GRACE_SECONDS::set).build());
         category.addEntry(e.startBooleanToggle(label("invasionLuckMalusEnabled"), OSConfig.INVASION_LUCK_MALUS_ENABLED.get())
                 .setDefaultValue(true).setSaveConsumer(OSConfig.INVASION_LUCK_MALUS_ENABLED::set).build());
         category.addEntry(e.startIntField(label("luckMalusFloor"), OSConfig.LUCK_MALUS_FLOOR.get())
