@@ -9,10 +9,10 @@ import net.minecraft.nbt.CompoundTag;
 import java.util.List;
 
 /**
- * Registers Optional Suffering's luck DETAIL on the Lucky Stats screen (the "Luck" section: the total
- * chance + this mod's own invasion-malus contribution). The combined "Chance" HUD line itself now lives
- * in Lucky Tweaks (it owns the luck system); Optional Suffering only contributes its malus into the
- * shared {@link LuckCompat#SUB_KEY} sub-compound. Only referenced from inside a
+ * Optional Suffering's ONE contribution to the Lucky Stats "Luck" section: its invasion-malus row. The
+ * section itself (header + total chance) is owned by Lucky Tweaks, which owns the luck system; Lucky Stats
+ * merges same-titled sections, so this row lands under the same "Luck" header. Optional Suffering only
+ * feeds its malus into the shared {@link LuckCompat#SUB_KEY} sub-compound. Only referenced from inside a
  * {@link LuckCompat#present()} guard, so it never class-loads without Lucky Stats.
  */
 public final class LuckStatDisplay {
@@ -20,11 +20,11 @@ public final class LuckStatDisplay {
 
     public static void register() {
         LuckyStatsClientApi.registerScreenSection("Luck", data -> {
-            CompoundTag mods = data.getCompound(LuckCompat.SUB_KEY);
-            int total = Math.max(-100, Math.min(100, HudStat.sumChildInts(mods)));
-            return List.of(
-                    new ScreenSections.Row("Total chance", HudStat.signed(total) + "%"),
-                    new ScreenSections.Row("Invasion malus", HudStat.signed(mods.getInt(LuckCompat.SRC_INVASION)) + "%"));
+            int malus = data.getCompound(LuckCompat.SUB_KEY).getInt(LuckCompat.SRC_INVASION);
+            if (malus == 0) {
+                return null;    // no active invasion malus -> nothing for Optional Suffering to add
+            }
+            return List.of(new ScreenSections.Row("Invasion malus", HudStat.signed(malus) + "%"));
         });
     }
 }
