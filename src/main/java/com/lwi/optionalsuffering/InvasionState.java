@@ -57,7 +57,11 @@ public final class InvasionState extends SavedData {
         kills.clear();
         participants.clear();
         for (ServerPlayer p : level.players()) {
-            participants.add(p.getUUID());
+            // A spectator (dead-in-hardcore, or an admin watching) cannot fight: enrolling them as a
+            // participant would make a per-player invasion unskippable.
+            if (!p.isSpectator()) {
+                participants.add(p.getUUID());
+            }
         }
         setDirty();
     }
@@ -130,10 +134,13 @@ public final class InvasionState extends SavedData {
             // Only players present when the invasion began ("participants") must individually reach
             // the goal. Late joiners (online now but not in the set) are excluded so they can't block
             // the skip; a participant who has since logged out is also skipped (can't be required to
-            // fight while offline). With no participants online, the goal is not (yet) reached.
+            // fight while offline), and so is one who has become a SPECTATOR mid-invasion (dead in
+            // hardcore: still online, but can never kill again — requiring them would make the
+            // invasion unskippable while a rage-quit would unblock it). With no fighting participants
+            // online, the goal is not (yet) reached.
             boolean anyOnline = false;
             for (ServerPlayer p : level.players()) {
-                if (!participants.contains(p.getUUID())) {
+                if (!participants.contains(p.getUUID()) || p.isSpectator()) {
                     continue;
                 }
                 anyOnline = true;

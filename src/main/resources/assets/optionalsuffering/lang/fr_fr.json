@@ -1,0 +1,19 @@
+{
+    "optionalsuffering.hud.counter": "Ennemis tués : %s / %s",
+    "optionalsuffering.message.invasionEnded": "[Optional Suffering] L'invasion est terminée, vous avez combattu avec bravoure.",
+    "optionalsuffering.message.playerDone": "%s a combattu vaillamment. En attente des autres joueurs.",
+    "optionalsuffering.stat.invasion_malus": "Malus d'invasion",
+
+    "optionalsuffering.config.title": "Optional Suffering",
+    "optionalsuffering.config.category.gameplay": "Gameplay",
+    "optionalsuffering.config.firstInvasionKills": "Première invasion : kills pour passer",
+    "optionalsuffering.config.laterInvasionKills": "Invasions suivantes : kills pour passer",
+    "optionalsuffering.config.perPlayer": "Objectif par joueur",
+    "optionalsuffering.config.clearInvasionMobs": "Supprimer les mobs au skip",
+    "optionalsuffering.config.clearAllHostilesRadius": "Supprimer tous les hostiles : rayon",
+    "optionalsuffering.config.showBossBar": "Afficher la barre de progression",
+    "optionalsuffering.config.noEndInvasionBeforeDragon": "Pas d'invasion de l'End avant le dragon",
+    "optionalsuffering.config.dimensionEntryGraceSeconds": "Grâce d'entrée de dimension (secondes)",
+    "optionalsuffering.config.invasionLuckMalusEnabled": "Malus de chance d'invasion",
+    "optionalsuffering.config.luckMalusFloor": "Plancher du malus de chance"
+}

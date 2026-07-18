@@ -17,6 +17,8 @@ public final class OSConfig {
     public static final ForgeConfigSpec.BooleanValue PER_PLAYER;
     /** True: also remove the invasion's hostile mobs when the invasion is skipped. */
     public static final ForgeConfigSpec.BooleanValue CLEAR_INVASION_MOBS;
+    /** Radius around each player swept of ordinary hostiles once an invasion is passed (0 = off). */
+    public static final ForgeConfigSpec.IntValue CLEAR_ALL_HOSTILES_RADIUS;
     /** Show the live "enemies slain / goal" progress as a boss bar during invasions. */
     public static final ForgeConfigSpec.BooleanValue SHOW_BOSS_BAR;
     /** Block invasions in the End until the Ender Dragon has been beaten in this world. */
@@ -48,6 +50,17 @@ public final class OSConfig {
         CLEAR_INVASION_MOBS = common
                 .comment("When the invasion is skipped, also remove the hostile mobs that are still around.")
                 .define("clearInvasionMobs", true);
+        CLEAR_ALL_HOSTILES_RADIUS = common
+                .comment(
+                        "Once an invasion is PASSED, also sweep away ordinary hostiles (the ones the invasion did",
+                        "not spawn: the night's normal mobs) within this many blocks of each player, so the night",
+                        "you just earned is actually quiet enough to sleep through. Named, leashed, boss and",
+                        "otherwise persistent mobs are never touched, so this cannot eat a pet, a boss fight or a",
+                        "spawn-egg mob. Set to 0 to only clear the invasion's own mobs.",
+                        "The default of 128 is the useful maximum: hostiles spawn within 128 blocks of a player and",
+                        "an ordinary one despawns on its own past that, so this already removes everything that",
+                        "exists around you and could walk back to you. Raising it further finds almost nothing.")
+                .defineInRange("clearAllHostilesRadius", 128, 0, 256);
         SHOW_BOSS_BAR = common
                 .comment("Show the live \"enemies slain / goal\" progress as a boss bar during an invasion.")
                 .define("showBossBar", true);

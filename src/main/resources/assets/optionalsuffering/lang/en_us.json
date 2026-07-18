@@ -1,6 +1,8 @@
 {
     "optionalsuffering.hud.counter": "Enemies slain: %s / %s",
     "optionalsuffering.message.invasionEnded": "[Optional Suffering] Invasion has ended, you fought bravely.",
+    "optionalsuffering.message.playerDone": "%s fought valiantly. Waiting for the other players.",
+    "optionalsuffering.stat.invasion_malus": "Invasion malus",
 
     "optionalsuffering.config.title": "Optional Suffering",
     "optionalsuffering.config.category.gameplay": "Gameplay",
@@ -8,6 +10,7 @@
     "optionalsuffering.config.laterInvasionKills": "Later invasions: kills to skip",
     "optionalsuffering.config.perPlayer": "Per-player goal",
     "optionalsuffering.config.clearInvasionMobs": "Clear mobs on skip",
+    "optionalsuffering.config.clearAllHostilesRadius": "Clear all hostiles: radius",
     "optionalsuffering.config.showBossBar": "Show progress boss bar",
     "optionalsuffering.config.noEndInvasionBeforeDragon": "No End invasions before dragon",
     "optionalsuffering.config.dimensionEntryGraceSeconds": "Dimension entry grace (seconds)",

@@ -6,8 +6,16 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.end.EndDragonFight;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -16,7 +24,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Server-side glue (Forge event bus):
@@ -133,9 +143,31 @@ public final class ServerEvents {
             return;
         }
 
-        state.addKill(killer.getUUID());
+        final int kills = state.addKill(killer.getUUID());
         if (!trySkip(level, state)) {
+            announceIfDone(level, state, killer, kills);
             syncBars(level, state); // reflect the new count immediately
+        }
+    }
+
+    /**
+     * Tell the whole level when a player has finished their own quota but the invasion is not over yet:
+     * their bar has gone green and they have nothing left to do, which without a word reads like the mod
+     * has stopped counting. Only in per-player mode, and only when the invasion is still running (if the
+     * last player just finished, {@link #trySkip} has already announced the invasion's end instead).
+     *
+     * <p>Fires exactly once per player per invasion: the tally only passes through {@code == goal} on the
+     * single kill that reaches it, so no "already announced" state is needed and further kills say nothing.
+     */
+    private static void announceIfDone(ServerLevel level, InvasionState state, ServerPlayer player, int kills) {
+        if (!OSConfig.PER_PLAYER.get() || kills != goalFor(state) || !state.isParticipant(player.getUUID())) {
+            return;
+        }
+        final Component message = Component.translatable(
+                        "optionalsuffering.message.playerDone", player.getDisplayName())
+                .withStyle(ChatFormatting.GREEN);
+        for (ServerPlayer p : level.players()) {
+            p.sendSystemMessage(message);
         }
     }
 
@@ -226,6 +258,7 @@ public final class ServerEvents {
         // Passed -> reward participants (luck modifier toward 0) BEFORE the kill data is wiped.
         applyInvasionMalus(level, state, true);
         PureSufferingProbe.endInvasion(level, OSConfig.CLEAR_INVASION_MOBS.get());
+        clearLingeringHostiles(level);
         state.end();
         final Component endMessage = Component.translatable("optionalsuffering.message.invasionEnded")
                 .withStyle(ChatFormatting.GREEN);
@@ -239,10 +272,115 @@ public final class ServerEvents {
     }
 
     /**
+     * Sweep away the ordinary hostiles left standing around the players once an invasion is PASSED.
+     *
+     * <p>{@link PureSufferingProbe#endInvasion} only removes the mobs the invasion itself spawned, which
+     * left the night's normal spawns behind: you beat the invasion and still could not sleep. This clears
+     * those too, within {@link OSConfig#CLEAR_ALL_HOSTILES_RADIUS} blocks of each player.
+     *
+     * <p>Candidates are the usual hostiles plus a few mods' oddly-categorised ones (see
+     * {@link #isSweepCandidate}). Anything the player or another mod has a claim on is spared: named,
+     * leashed, tamed, player-ridden, and anything tagged {@code forge:bosses}. Passed invasions only -- a
+     * failed invasion ends at dawn and clears nothing, and the sweep is a reward, not a rule.
+     */
+    private static void clearLingeringHostiles(ServerLevel level) {
+        final int radius = OSConfig.CLEAR_ALL_HOSTILES_RADIUS.get();
+        if (radius <= 0 || level.players().isEmpty()) {
+            return;
+        }
+        final Set<Mob> doomed = new HashSet<>();
+        final Set<Mob> spared = new HashSet<>();
+        for (ServerPlayer player : level.players()) {
+            final AABB box = player.getBoundingBox().inflate(radius);
+            for (Mob mob : level.getEntities(EntityTypeTest.<Entity, Mob>forClass(Mob.class),
+                    mob -> box.intersects(mob.getBoundingBox()) && isSweepCandidate(mob))) {
+                (isSweepable(mob) ? doomed : spared).add(mob);
+            }
+        }
+        for (Mob mob : doomed) {
+            mob.discard();
+        }
+        // Report what was left standing as well as what was taken: "some mobs are still around" is the only
+        // way this feature can fail, and without the spared count there is no way to tell a sweep that missed
+        // them from mobs that simply respawned afterwards.
+        if (!doomed.isEmpty() || !spared.isEmpty()) {
+            OptionalSuffering.LOGGER.info(
+                    "Invasion passed: swept {} lingering hostile(s) within {} blocks, spared {} ({}).",
+                    doomed.size(), radius, spared.size(), spared.isEmpty() ? "none" : describe(spared));
+        }
+    }
+
+    /** Short "type xN" list of the mobs the sweep chose to leave alone, for the log line above. */
+    private static String describe(Set<Mob> mobs) {
+        final Map<String, Integer> counts = new HashMap<>();
+        for (Mob mob : mobs) {
+            counts.merge(mob.getType().toShortString(), 1, Integer::sum);
+        }
+        final StringBuilder sb = new StringBuilder();
+        counts.forEach((type, n) -> sb.append(sb.isEmpty() ? "" : ", ").append(type).append(" x").append(n));
+        return sb.toString();
+    }
+
+    /**
+     * Mods whose mobs the sweep treats as hostile even when vanilla's test does not. Born in Chaos is an
+     * MCreator mod that registers several of its monsters under the {@code CREATURE}/{@code MISC} spawn
+     * category instead of {@code MONSTER}, and they do not implement {@code Enemy} either, so
+     * {@link InvasionEnemies#isEnemy} misses them. In practice these are the riderless Felsteed mounts (and
+     * a few others) left standing after an invasion -- exactly the "there are still Born in Chaos mobs"
+     * report. Every mob of a listed namespace is a sweep CANDIDATE; the ownership guards below still spare a
+     * named / tamed / leashed / player-ridden one, so this never eats a pet or a summon you kept.
+     */
+    private static final Set<String> EXTRA_HOSTILE_NAMESPACES = Set.of("born_in_chaos_v1");
+
+    /** Whether the sweep considers this mob a hostile at all (before the ownership guards in {@link #isSweepable}). */
+    private static boolean isSweepCandidate(Mob mob) {
+        return InvasionEnemies.isEnemy(mob)
+                || EXTRA_HOSTILE_NAMESPACES.contains(EntityType.getKey(mob.getType()).getNamespace());
+    }
+
+    /**
+     * Whether this hostile the post-invasion sweep may remove.
+     *
+     * <p>What is spared is what someone has a claim on: a mob that was given a name, put on a lead, tamed,
+     * or is carrying/carried by a player, plus anything tagged {@code forge:bosses}.
+     *
+     * <p>Persistence is deliberately NOT a reason to spare a mob, though it looks like one. A mob turns
+     * persistent merely by picking an item up (and this pack hands mobs equipment), so the flag says almost
+     * nothing about whether anyone cares about it -- while meaning it will NEVER despawn on its own. Sparing
+     * persistent mobs kept exactly the hostiles that stand around forever and stop you sleeping, which is the
+     * whole point of this sweep. Being mounted is not a reason either: that is what a skeleton on a spider is.
+     */
+    private static boolean isSweepable(Mob mob) {
+        return isSweepCandidate(mob)
+                && !mob.getType().is(Tags.EntityTypes.BOSSES)
+                && !mob.hasCustomName()
+                && !mob.isLeashed()
+                && !(mob instanceof TamableAnimal tame && tame.isTame())
+                && !ridesOrCarriesPlayer(mob);
+    }
+
+    /** A hostile a player is riding, or that is riding a player: someone is mid-something, leave it alone. */
+    private static boolean ridesOrCarriesPlayer(Mob mob) {
+        if (mob.getVehicle() instanceof Player) {
+            return true;
+        }
+        for (Entity passenger : mob.getPassengers()) {
+            if (passenger instanceof Player) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Apply the per-player invasion chance malus at an invasion's end. Each participant who reached the
      * goal recovers +10% (toward 0); each who didn't takes -10% (down to the configured floor). In pooled
      * mode the whole group is judged by {@code invasionPassed}. Offline participants are skipped. No-op
      * unless the feature is enabled and the Lucky stack is installed.
+     *
+     * <p>Scans the whole SERVER's player list, not {@code level.players()}: judgement follows the
+     * participant into whatever dimension they are in now, in both directions — hopping into the Nether
+     * five seconds before dawn neither dodges the malus nor forfeits an earned reward.
      */
     private static void applyInvasionMalus(ServerLevel level, InvasionState state, boolean invasionPassed) {
         if (!OSConfig.INVASION_LUCK_MALUS_ENABLED.get() || !LuckCompat.present()) {
@@ -251,7 +389,7 @@ public final class ServerEvents {
         final boolean perPlayer = OSConfig.PER_PLAYER.get();
         final int goal = goalFor(state);
         final int floor = OSConfig.LUCK_MALUS_FLOOR.get();
-        for (ServerPlayer p : level.players()) {
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
             if (!state.isParticipant(p.getUUID())) {
                 continue;
             }

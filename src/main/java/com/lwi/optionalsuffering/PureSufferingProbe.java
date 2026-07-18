@@ -201,10 +201,17 @@ public final class PureSufferingProbe {
         // hostile" rule (see InvasionEnemies); only this sweep is invasion-scoped.
         List<? extends Mob> doomed = List.of();
         if (clearMobs) {
-            if (SESSION_HAS_MOB != null && !sessions.isEmpty()) {
-                doomed = level.getEntities(
-                        EntityTypeTest.<Entity, Mob>forClass(Mob.class),
-                        mob -> spawnedByAny(sessions, mob));
+            if (SESSION_HAS_MOB != null) {
+                // Sessions can be empty here (PureSuffering cleared itself between our 10-tick polls,
+                // e.g. exact dawn) — then there is simply nothing invasion-tagged left to remove, and
+                // the caller's clearLingeringHostiles does the guarded near-player sweep right after.
+                // Falling through to the bounded sweep instead would discard bosses/named/tamed mobs,
+                // which it spares nothing of.
+                doomed = sessions.isEmpty()
+                        ? List.of()
+                        : level.getEntities(
+                                EntityTypeTest.<Entity, Mob>forClass(Mob.class),
+                                mob -> spawnedByAny(sessions, mob));
             } else {
                 // Fallback only when hasMob is unavailable (PureSuffering API changed): bound the
                 // sweep to hostiles near online players instead of the whole dimension, so it can't

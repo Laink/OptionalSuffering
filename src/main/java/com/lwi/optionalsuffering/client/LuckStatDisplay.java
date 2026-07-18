@@ -19,12 +19,14 @@ public final class LuckStatDisplay {
     private LuckStatDisplay() {}
 
     public static void register() {
-        LuckyStatsClientApi.registerScreenSection("Luck", data -> {
+        // Title/label are lang KEYS, resolved by Lucky Stats at render; the shared "Luck" section key
+        // lives in luckystats' lang so every contributor merges under one localized header.
+        LuckyStatsClientApi.registerScreenSection("luckystats.section.luck", data -> {
             int malus = data.getCompound(LuckCompat.SUB_KEY).getInt(LuckCompat.SRC_INVASION);
             if (malus == 0) {
                 return null;    // no active invasion malus -> nothing for Optional Suffering to add
             }
-            return List.of(new ScreenSections.Row("Invasion malus", HudStat.signed(malus) + "%"));
+            return List.of(new ScreenSections.Row("optionalsuffering.stat.invasion_malus", HudStat.signed(malus) + "%"));
         });
     }
 }
