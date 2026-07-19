@@ -66,7 +66,12 @@ public final class ServerEvents {
         // invasion raised on the arriving player in this very poll is already inside the grace.
         for (ServerPlayer p : level.players()) {
             final ResourceKey<Level> prev = LAST_DIM.put(p.getUUID(), level.dimension());
-            if (prev == null || !prev.equals(level.dimension())) {
+            // Only a REAL change of dimension arms the grace. prev == null just means "first time this
+            // poll has seen this player" -- a login, or the first tick of a session. That is not an
+            // arrival: you reappear exactly where you left off, nothing ambushes you. It used to arm
+            // here (and in onLoggedIn), which in co-op meant a friend connecting at dusk cancelled the
+            // invasion FOR THE WHOLE TEAM, over and over as people trickled in (user, 2026-07-19).
+            if (prev != null && !prev.equals(level.dimension())) {
                 armEntryGrace(level);
             }
         }
@@ -185,13 +190,11 @@ public final class ServerEvents {
         }
     }
 
-    /** Arm the entry grace for a player's dimension on login too (e.g. logging back into the Nether). */
-    @SubscribeEvent
-    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.level() instanceof ServerLevel level) {
-            armEntryGrace(level);
-        }
-    }
+    // No entry grace on LOGIN, on purpose. It used to arm here as well, but the grace is per-DIMENSION,
+    // not per-player: in co-op every connection cancelled the next invasion for the whole team, and a
+    // group trickling in at dusk could wipe out several in a row. Logging in is not an arrival either --
+    // you reappear where you left off. An invasion already running when you connect is unaffected
+    // either way: the grace only ever suppresses an invasion that is STARTING.
 
     /** Drop and forget a disconnecting player's bar so nothing stale is broadcast to them on relog. */
     @SubscribeEvent
